@@ -1,0 +1,78 @@
+{
+  "name": "dsh-desktop-hyprland",
+  "version": "2.0.0",
+  "type": "module",
+  "description": "Native Hyprland computer-use for DeepSeek Harness: window-targeted screenshots, pointer and keyboard input, per-app consent, verified Blender console execution, and a live desktop panel with a stop control.",
+  "license": "MIT",
+  "author": "Engels",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Uzushiroo/dsh-desktop-hyprland.git"
+  },
+  "homepage": "https://github.com/Uzushiroo/dsh-desktop-hyprland#readme",
+  "bugs": {
+    "url": "https://github.com/Uzushiroo/dsh-desktop-hyprland/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "computer-use",
+    "hyprland",
+    "wayland",
+    "desktop-automation",
+    "linux"
+  ],
+  "engines": {
+    "node": ">=20.0.0",
+    "dsh": ">=0.3.0-rc.2 <0.4.0"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client/index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client",
+    "src",
+    "scripts",
+    "test",
+    "setup",
+    "skill",
+    "docs",
+    "locale/*.json",
+    "icon.svg",
+    "cordis.patch.yml",
+    "README.md",
+    "README.es.md",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "CONTRIBUTING.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "test:coverage": "node --test --experimental-test-coverage test/*.test.mjs",
+    "check": "node --check index.js && node --check client/index.js && node --check src/*.js",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml",
+      "platforms": [
+        "linux"
+      ]
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  }
+}

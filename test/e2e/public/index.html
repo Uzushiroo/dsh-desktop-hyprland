@@ -1,0 +1,1197 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>E2E input harness · dsh-desktop</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #e7ecf2;
+    --panel: #ffffff;
+    --ink: #101418;
+    --muted: #5b6673;
+    --line: #c9d2dc;
+    --accent: #1f5fbf;
+    --accent-bg: #e8f0fe;
+    --ok: #137333;
+    --warn: #9a6700;
+    --bad: #b3261e;
+    --mono: ui-monospace, "DejaVu Sans Mono", "Liberation Mono", "Courier New", monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    min-width: 1024px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.3;
+  }
+
+  /* Único bloque desplazable: el stage fijo de 1024x664 en el origen del viewport. */
+  #stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1024px;
+    height: 664px;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1px var(--line);
+    overflow: hidden;
+  }
+
+  /* ---------- header ---------- */
+  #header {
+    position: absolute;
+    left: 20px;
+    top: 12px;
+    width: 984px;
+    height: 46px;
+  }
+  .title-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    height: 26px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 20px;
+    line-height: 26px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  h1 .dim { color: #3d4c5e; font-weight: 600; }
+  #header-note { font-size: 12.5px; line-height: 18px; white-space: nowrap; }
+  #header-note.tag { color: var(--muted); }
+  #header-note.warn-tag {
+    color: var(--bad);
+    font-weight: 700;
+    white-space: normal;
+    text-align: right;
+  }
+  #metrics {
+    margin-top: 2px;
+    height: 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 16px;
+    color: #39485a;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  /* ---------- etiquetas ---------- */
+  .label {
+    position: absolute;
+    height: 18px;
+    font-size: 14px;
+    line-height: 18px;
+    font-weight: 600;
+    color: #23303f;
+    white-space: nowrap;
+  }
+  .label code {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: #1f4f9a;
+    background: none;
+    border: 0;
+    padding: 0;
+  }
+
+  /* ---------- input / textarea ---------- */
+  #text-input, #textarea {
+    position: absolute;
+    font-family: var(--mono);
+    font-weight: 600;
+    color: var(--ink);
+    background: #ffffff;
+    border: 2px solid #56657a;
+    border-radius: 6px;
+    outline: none;
+  }
+  #text-input {
+    left: 20px;
+    top: 90px;
+    width: 600px;
+    height: 42px;
+    padding: 0 10px;
+    font-size: 17px;
+    line-height: 22px;
+  }
+  #textarea {
+    left: 20px;
+    top: 160px;
+    width: 320px;
+    height: 88px;
+    padding: 6px 10px;
+    font-size: 15px;
+    line-height: 20px;
+    resize: none;
+  }
+  #text-input::placeholder, #textarea::placeholder { color: #8a97a6; font-weight: 500; }
+  #text-input:focus, #textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(31, 95, 191, 0.18);
+  }
+
+  /* ---------- botones ---------- */
+  #click-button, #dbl-button {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #2f5f9e;
+    border-radius: 8px;
+    background: #eaf2ff;
+    color: #0d2a4f;
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 18px;
+    font-weight: 700;
+    padding: 0 6px;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+  }
+  #click-button { left: 356px; top: 160px; width: 126px; height: 42px; }
+  #dbl-button {
+    left: 490px;
+    top: 160px;
+    width: 130px;
+    height: 42px;
+    flex-direction: column;
+    gap: 0;
+    font-size: 14px;
+    line-height: 17px;
+  }
+  #click-button:hover, #dbl-button:hover { background: #dbe9ff; }
+  #click-button:active, #dbl-button:active { background: #c7dcff; }
+  #click-button:focus-visible, #dbl-button:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(31, 95, 191, 0.35);
+  }
+  #click-button *, #dbl-button * { pointer-events: none; }
+  #click-button b, #dbl-button b { font-weight: 800; color: #0a2242; font-variant-numeric: tabular-nums; }
+
+  /* ---------- hover ---------- */
+  #hover-target {
+    position: absolute;
+    left: 356px;
+    top: 210px;
+    width: 264px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px dashed #7b8a9c;
+    border-radius: 8px;
+    background: #f3f6fa;
+    color: #283646;
+    font-size: 14px;
+    line-height: 18px;
+    font-weight: 600;
+    user-select: none;
+    cursor: default;
+  }
+  #hover-target * { pointer-events: none; }
+  #hover-target b { font-weight: 800; color: #0a2242; font-variant-numeric: tabular-nums; }
+  #hover-target:hover {
+    background: #dff0e2;
+    border-color: #1e7a3c;
+    color: #0f4a22;
+  }
+
+  /* ---------- área con scroll ---------- */
+  #scroll-area {
+    position: absolute;
+    left: 20px;
+    top: 286px;
+    width: 320px;
+    height: 168px;
+    overflow: auto;
+    border: 2px solid #56657a;
+    border-radius: 8px;
+    background: #fbfcfd;
+    user-select: none;
+    outline: none;
+  }
+  #scroll-area:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(31, 95, 191, 0.18);
+  }
+  .scroll-content { padding: 8px 10px; pointer-events: none; }
+  .sline {
+    height: 20px;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 20px;
+    color: #26313d;
+    white-space: nowrap;
+  }
+  .sline:nth-child(odd) { background: #f1f4f8; }
+
+  /* ---------- caja de arrastre ---------- */
+  #drag-box {
+    position: absolute;
+    left: 356px;
+    top: 286px;
+    width: 264px;
+    height: 168px;
+    border: 2px solid #56657a;
+    border-radius: 8px;
+    background: #f3f6fa;
+    padding: 12px 12px;
+    user-select: none;
+    cursor: grab;
+    outline: none;
+  }
+  #drag-box:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(31, 95, 191, 0.18);
+  }
+  #drag-box.dragging {
+    border-color: var(--accent);
+    background: var(--accent-bg);
+    cursor: grabbing;
+  }
+  #drag-box > * { pointer-events: none; }
+  .drag-title {
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 700;
+    color: #1f2f42;
+    margin-bottom: 6px;
+  }
+  #drag-readout {
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 18px;
+    color: #33465c;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .drag-hint {
+    margin-top: 10px;
+    font-size: 12px;
+    line-height: 16px;
+    color: #6a7889;
+  }
+
+  /* ---------- rejilla de coordenadas ---------- */
+  #grid {
+    position: absolute;
+    left: 20px;
+    top: 488px;
+    width: 600px;
+    height: 152px;
+    display: grid;
+    grid-template-columns: repeat(4, 144px);
+    grid-auto-rows: 72px;
+    gap: 8px;
+  }
+  .cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    border: 2px solid #9fb2c8;
+    border-radius: 8px;
+    background: #f6f9fc;
+    user-select: none;
+    cursor: pointer;
+  }
+  .cell:hover { background: #e4efff; border-color: #3f74b5; }
+  .cell:active { background: #cbdefb; }
+  .cell .gid {
+    pointer-events: none;
+    font-family: var(--mono);
+    font-size: 19px;
+    line-height: 22px;
+    font-weight: 800;
+    color: #163d6b;
+  }
+  .cell .gxy {
+    pointer-events: none;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 15px;
+    font-weight: 600;
+    color: #4b5d72;
+  }
+
+  /* ---------- paneles derechos ---------- */
+  #state, #events {
+    position: absolute;
+    left: 640px;
+    width: 364px;
+    background: #fbfcfe;
+    border: 1px solid #c9d4e1;
+    border-radius: 8px;
+    padding: 8px 12px 10px;
+    overflow: hidden;
+  }
+  #state { top: 68px; height: 264px; }
+  #events { top: 340px; height: 300px; }
+  .panel-title {
+    height: 18px;
+    margin-bottom: 4px;
+    font-size: 14px;
+    line-height: 18px;
+    font-weight: 700;
+    color: #16283d;
+    white-space: nowrap;
+  }
+  .panel-title .dim { font-weight: 500; font-size: 12px; color: var(--muted); }
+  .kv { margin-bottom: 4px; }
+  .kv .k {
+    display: block;
+    height: 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 14px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .kv .v {
+    display: block;
+    min-height: 24px;
+    max-height: 24px;
+    overflow: hidden;
+    padding: 2px 6px;
+    border: 1px solid #cfd9e4;
+    border-radius: 4px;
+    background: #ffffff;
+    font-family: var(--mono);
+    font-size: 15px;
+    line-height: 18px;
+    font-weight: 600;
+    color: #0e253f;
+    white-space: pre;
+  }
+  #state-textarea { max-height: 42px; white-space: pre-wrap; word-break: break-all; }
+  .rows { margin-top: 4px; font-size: 13px; line-height: 18px; color: #24344a; }
+  .rows > div {
+    height: 20px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rows b { font-weight: 700; color: #0d2a4f; font-variant-numeric: tabular-nums; }
+  .rows .ok { color: var(--ok); font-weight: 700; }
+  .rows .warn { color: var(--warn); font-weight: 700; }
+  .rows .bad { color: var(--bad); font-weight: 700; }
+
+  #event-list { height: 260px; overflow: hidden; }
+  .ev {
+    padding: 2px 0;
+    border-bottom: 1px solid #e7edf4;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 15px;
+    color: #1c2c3f;
+    overflow-wrap: anywhere;
+  }
+  .ev-last { background: #fff6d6; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <header id="header">
+    <div class="title-row">
+      <h1>E2E input harness <span class="dim">· dsh-desktop</span></h1>
+      <span id="header-note" class="tag">eventos → POST /event · consulta GET /events</span>
+    </div>
+    <div id="metrics">viewport —</div>
+  </header>
+
+  <!-- 1 · input de texto -->
+  <div class="label" style="left:20px; top:68px;">1 · Input de texto <code>#text-input</code></div>
+  <input id="text-input" type="text" data-hover autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Escribí acá (type / keys)…">
+
+  <!-- 2 · textarea + botones + hover -->
+  <div class="label" style="left:20px; top:138px;">2 · Textarea <code>#textarea</code> (saltos de línea)</div>
+  <textarea id="textarea" data-hover spellcheck="false" placeholder="Varias líneas…"></textarea>
+
+  <button id="click-button" type="button" data-hover title="Clic simple (left)">Clic · <b id="click-count">0</b></button>
+  <button id="dbl-button" type="button" data-hover title="Doble clic (left) / clic derecho">
+    <span>Doble <b id="dbl-count">0</b></span>
+    <span>Der <b id="right-count">0</b></span>
+  </button>
+  <div id="hover-target" data-hover title="Hover: mouseover / mouseenter">Hover · entra <b id="hover-count">0</b></div>
+
+  <!-- 3 · área con scroll -->
+  <div class="label" style="left:20px; top:264px;">3 · Scroll <code>#scroll-area</code> (rueda acá)</div>
+  <div id="scroll-area" data-hover tabindex="0" aria-label="Área con scroll"></div>
+
+  <!-- 4 · caja de arrastre -->
+  <div class="label" style="left:356px; top:264px;">4 · Arrastre <code>#drag-box</code></div>
+  <div id="drag-box" data-hover tabindex="0" aria-label="Caja de arrastre">
+    <div class="drag-title">Arrastrá desde acá</div>
+    <div id="drag-readout">inicio — · fin —</div>
+    <div class="drag-hint">Soltá dentro de la página (p. ej. sobre la rejilla).</div>
+  </div>
+
+  <!-- 5 · rejilla de coordenadas -->
+  <div class="label" style="left:20px; top:466px;">5 · Rejilla <code>#grid</code> · cada celda indica su centro (px de página)</div>
+  <div id="grid">
+    <div class="cell" id="grid-g1" data-hover><span class="gid">G1</span><span class="gxy">centro 92, 524</span></div>
+    <div class="cell" id="grid-g2" data-hover><span class="gid">G2</span><span class="gxy">centro 244, 524</span></div>
+    <div class="cell" id="grid-g3" data-hover><span class="gid">G3</span><span class="gxy">centro 396, 524</span></div>
+    <div class="cell" id="grid-g4" data-hover><span class="gid">G4</span><span class="gxy">centro 548, 524</span></div>
+    <div class="cell" id="grid-g5" data-hover><span class="gid">G5</span><span class="gxy">centro 92, 604</span></div>
+    <div class="cell" id="grid-g6" data-hover><span class="gid">G6</span><span class="gxy">centro 244, 604</span></div>
+    <div class="cell" id="grid-g7" data-hover><span class="gid">G7</span><span class="gxy">centro 396, 604</span></div>
+    <div class="cell" id="grid-g8" data-hover><span class="gid">G8</span><span class="gxy">centro 548, 604</span></div>
+  </div>
+
+  <!-- estado en vivo -->
+  <section id="state" aria-label="Estado en vivo">
+    <div class="panel-title">Estado en vivo</div>
+    <div class="kv">
+      <span class="k">input.value · <span id="state-input-len">0</span> cp</span>
+      <span class="v" id="state-input">—</span>
+    </div>
+    <div class="kv">
+      <span class="k">textarea.value · <span id="state-textarea-len">0</span> cp</span>
+      <span class="v" id="state-textarea">—</span>
+    </div>
+    <div class="rows">
+      <div>clics <b id="st-clicks">0</b> · dobles <b id="st-dbl">0</b> · der <b id="st-right">0</b> · grid <b id="st-grid">0</b></div>
+      <div>teclas <b id="st-keys">0</b> · wheel <b id="st-wheel">0</b> (ΣΔY <b id="st-wheel-y">0</b>) · foco <b id="st-focus">—</b></div>
+      <div id="st-mouse" class="ok">ratón: liberado</div>
+      <div>scroll top <b id="st-scroll-top">200</b> · left <b id="st-scroll-left">100</b> · hover <b id="st-hover">0</b></div>
+      <div>drag: <span id="st-drag">—</span></div>
+      <div id="st-conn">red: enviados 0 · cola 0 · perdidos 0 · servidor —</div>
+    </div>
+  </section>
+
+  <!-- últimos eventos -->
+  <section id="events" aria-label="Últimos eventos">
+    <div class="panel-title">Últimos eventos <span id="event-total" class="dim">(0)</span> <span class="dim">· completo en GET /events</span></div>
+    <div id="event-list"></div>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict'
+
+  const bootAt = performance.now()
+
+  // -------------------------------------------------------------------------
+  // Geometría de la página (px CSS de viewport). El stage está fijo en 0,0.
+  // -------------------------------------------------------------------------
+  const STAGE_W = 1024
+  const STAGE_H = 664
+  const MAX_EVENT_ROWS = 10
+  const MAX_LOG = 300
+  const LAYOUT_IDS = [
+    'stage', 'text-input', 'textarea', 'click-button', 'dbl-button', 'hover-target',
+    'scroll-area', 'drag-box', 'grid',
+    'grid-g1', 'grid-g2', 'grid-g3', 'grid-g4', 'grid-g5', 'grid-g6', 'grid-g7', 'grid-g8',
+    'state', 'events',
+  ]
+
+  const $ = (id) => document.getElementById(id)
+
+  const scrollArea = $('scroll-area')
+  const dragBox = $('drag-box')
+  const hoverTarget = $('hover-target')
+  const textInput = $('text-input')
+  const textarea = $('textarea')
+
+  // -------------------------------------------------------------------------
+  // Estado de la página (lo que se ve en el panel "Estado en vivo")
+  // -------------------------------------------------------------------------
+  const state = {
+    clicks: 0,        // clicks sobre #click-button
+    dbl: 0,           // dblclick sobre #dbl-button
+    right: 0,         // contextmenu sobre #dbl-button
+    gridClicks: 0,    // clicks sobre celdas #grid-gN
+    keys: 0,          // keydown (cualquiera)
+    wheel: 0,         // eventos wheel
+    wheelY: 0,        // suma de deltaY
+    wheelX: 0,        // suma de deltaX
+    hover: 0,         // mouseenter sobre #hover-target
+    focus: null,      // id del elemento enfocado
+    pressed: new Set(), // botones apretados según mousedown/mouseup
+    missingUp: false, // hubo un move con buttons=0 estando apretado
+    drag: null,       // {active, startX, startY, lastX, lastY, moves, endX?, endY?, endTarget?}
+  }
+
+  // -------------------------------------------------------------------------
+  // Transporte: cola secuencial para que el orden de /events = orden local
+  // -------------------------------------------------------------------------
+  const transport = { queue: [], sending: false, sent: 0, lost: 0, server: '—' }
+  const eventLog = [] // { n, ev }
+  let localSeq = 0
+
+  function updateConn() {
+    const el = $('st-conn')
+    if (!el) return
+    el.textContent = `red: enviados ${transport.sent} · cola ${transport.queue.length} · perdidos ${transport.lost} · servidor ${transport.server}`
+  }
+
+  function enqueue(ev) {
+    transport.queue.push(ev)
+    updateConn()
+    pump()
+  }
+
+  async function pump() {
+    if (transport.sending) return
+    transport.sending = true
+    while (transport.queue.length > 0) {
+      const ev = transport.queue[0]
+      try {
+        const res = await fetch('/event', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(ev),
+          keepalive: true,
+        })
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        transport.queue.shift()
+        transport.sent += 1
+        transport.server = 'OK'
+      } catch {
+        // No reintentamos: evita duplicados; queda contado como perdido.
+        transport.queue.shift()
+        transport.lost += 1
+        transport.server = 'ERROR'
+      }
+      updateConn()
+    }
+    transport.sending = false
+  }
+
+  function emit(type, fields = {}) {
+    const ev = { type, t: Math.round(performance.now()), ts: Date.now(), ...fields }
+    localSeq += 1
+    eventLog.push({ n: localSeq, ev })
+    if (eventLog.length > MAX_LOG) eventLog.shift()
+    enqueue(ev)
+    renderEventLog()
+    return ev
+  }
+
+  // -------------------------------------------------------------------------
+  // Texto compacto para el panel (los datos completos van a /events)
+  // -------------------------------------------------------------------------
+  function truncate(value, max = 34) {
+    const oneLine = String(value).replace(/\r/g, '\\r').replace(/\n/g, '\\n')
+    return oneLine.length > max ? `${oneLine.slice(0, max - 1)}…` : oneLine
+  }
+
+  function modList(ev) {
+    const parts = []
+    if (ev.ctrlKey) parts.push('ctrl')
+    if (ev.altKey) parts.push('alt')
+    if (ev.shiftKey) parts.push('shift')
+    if (ev.metaKey) parts.push('meta')
+    return parts
+  }
+
+  function point(ev) {
+    return `@${Math.round(ev.clientX ?? 0)},${Math.round(ev.clientY ?? 0)}`
+  }
+
+  function describe(ev) {
+    const target = ev.target ?? '—'
+    switch (ev.type) {
+      case 'click':
+        return `click btn=${ev.button} d=${ev.detail} ${point(ev)} → ${target}`
+      case 'dblclick':
+        return `dblclick btn=${ev.button} d=${ev.detail} ${point(ev)} → ${target}`
+      case 'contextmenu':
+        return `contextmenu prevented btn=${ev.button} ${point(ev)} → ${target}`
+      case 'mousedown':
+        return `mousedown btn=${ev.button} buttons=${ev.buttons} ${point(ev)} → ${target}`
+      case 'mouseup':
+        return `mouseup btn=${ev.button} buttons=${ev.buttons} ${point(ev)} → ${target}`
+      case 'mousemove':
+        return `mousemove buttons=${ev.buttons} ${point(ev)} → ${target}`
+      case 'mouseover':
+        return `mouseover ${point(ev)} → ${target}`
+      case 'wheel':
+        return `wheel ΔY=${ev.deltaY} ΔX=${ev.deltaX} mode=${ev.deltaMode} ${point(ev)} → ${target}`
+      case 'scroll':
+        return `scroll top=${ev.scrollTop} left=${ev.scrollLeft}`
+      case 'keydown':
+      case 'keyup': {
+        const mods = modList(ev)
+        return `${ev.type} key="${ev.key}" code="${ev.code}"${mods.length ? ` [${mods.join('+')}]` : ''} → ${target}`
+      }
+      case 'input':
+        return `input ${target} = "${truncate(ev.value)}" (${ev.codePoints} cp)`
+      case 'winfocus':
+        return 'winfocus (ventana enfocada)'
+      case 'winblur':
+        return 'winblur (ventana sin foco)'
+      case 'focus':
+        return `focus ${target}${ev.related ? ` ← ${ev.related}` : ''}`
+      case 'blur':
+        return `blur ${target}${ev.related ? ` → ${ev.related}` : ''}`
+      case 'ready':
+      case 'resize': {
+        const m = ev.metrics ?? {}
+        const outer = m.outerValid ? `${m.outerWidth}×${m.outerHeight}` : 'n/d'
+        return `${ev.type} inner ${m.innerWidth}×${m.innerHeight} outer ${outer} dpr ${m.devicePixelRatio}`
+      }
+      default:
+        return `${ev.type} ${target}`
+    }
+  }
+
+  function renderEventLog() {
+    const list = $('event-list')
+    if (!list) return
+    const rows = eventLog.slice(-MAX_EVENT_ROWS).reverse()
+    const frag = document.createDocumentFragment()
+    for (const { n, ev } of rows) {
+      const row = document.createElement('div')
+      row.className = `ev ev-${ev.type}${n === localSeq ? ' ev-last' : ''}`
+      row.textContent = `#${n} ${describe(ev)}`
+      frag.appendChild(row)
+    }
+    list.replaceChildren(frag)
+    const total = $('event-total')
+    if (total) total.textContent = `(${localSeq})`
+  }
+
+  // -------------------------------------------------------------------------
+  // Render del estado en vivo
+  // -------------------------------------------------------------------------
+  function updateScrollReadout() {
+    if (!scrollArea) return
+    const top = $('st-scroll-top')
+    const left = $('st-scroll-left')
+    if (top) top.textContent = String(Math.round(scrollArea.scrollTop))
+    if (left) left.textContent = String(Math.round(scrollArea.scrollLeft))
+  }
+
+  function updateInputState() {
+    if (!textInput || !textarea) return
+    const iv = textInput.value
+    const tv = textarea.value
+    $('state-input').textContent = iv.length ? iv : '—'
+    $('state-textarea').textContent = tv.length ? tv : '—'
+    $('state-input-len').textContent = String([...iv].length)
+    $('state-textarea-len').textContent = String([...tv].length)
+  }
+
+  function renderState() {
+    $('click-count').textContent = String(state.clicks)
+    $('dbl-count').textContent = String(state.dbl)
+    $('right-count').textContent = String(state.right)
+    $('hover-count').textContent = String(state.hover)
+    $('st-clicks').textContent = String(state.clicks)
+    $('st-dbl').textContent = String(state.dbl)
+    $('st-right').textContent = String(state.right)
+    $('st-grid').textContent = String(state.gridClicks)
+    $('st-keys').textContent = String(state.keys)
+    $('st-wheel').textContent = String(state.wheel)
+    $('st-wheel-y').textContent = String(Math.round(state.wheelY))
+    $('st-focus').textContent = state.focus ?? '—'
+    $('st-hover').textContent = String(state.hover)
+
+    const mouse = $('st-mouse')
+    if (state.pressed.size > 0) {
+      if (state.missingUp) {
+        mouse.textContent = 'ratón: sin mouseup (move buttons=0)'
+        mouse.className = 'warn'
+      } else {
+        mouse.textContent = `ratón: APRETADO btn=${[...state.pressed].join(',')}`
+        mouse.className = 'bad'
+      }
+    } else {
+      mouse.textContent = 'ratón: liberado'
+      mouse.className = 'ok'
+    }
+
+    const drag = state.drag
+    const dragState = $('st-drag')
+    const dragReadout = $('drag-readout')
+    if (!drag) {
+      dragState.textContent = '—'
+      dragReadout.textContent = 'inicio — · fin —'
+      dragBox.classList.remove('dragging')
+    } else {
+      const sx = Math.round(drag.startX)
+      const sy = Math.round(drag.startY)
+      if (drag.active) {
+        const lx = Math.round(drag.lastX)
+        const ly = Math.round(drag.lastY)
+        dragState.textContent = `(${sx},${sy})→(${lx},${ly}) · ${drag.moves} mov · en curso`
+        dragReadout.textContent = `inicio (${sx},${sy}) · ahora (${lx},${ly}) · mov ${drag.moves}`
+        dragBox.classList.add('dragging')
+      } else {
+        const ex = Math.round(drag.endX ?? drag.lastX)
+        const ey = Math.round(drag.endY ?? drag.lastY)
+        dragState.textContent = `(${sx},${sy})→(${ex},${ey}) · ${drag.moves} mov · soltado`
+        dragReadout.textContent = `inicio (${sx},${sy}) → fin (${ex},${ey}) · ${drag.moves} mov · up en ${drag.endTarget ?? '—'}`
+        dragBox.classList.remove('dragging')
+      }
+    }
+
+    updateInputState()
+    updateScrollReadout()
+    updateConn()
+  }
+
+  // -------------------------------------------------------------------------
+  // Métricas y layout (eventos ready / resize)
+  // -------------------------------------------------------------------------
+  function metricsNow() {
+    const innerWidth = window.innerWidth
+    const innerHeight = window.innerHeight
+    const outerWidth = window.outerWidth
+    const outerHeight = window.outerHeight
+    // En Wayland/headless outerWidth/outerHeight pueden venir en 0 o < inner:
+    // no inventamos chrome negativo; el mapeo fino se calibra con la rejilla.
+    const outerValid = outerWidth >= innerWidth && outerHeight >= innerHeight && outerWidth > 0 && outerHeight > 0
+    return {
+      innerWidth,
+      innerHeight,
+      outerWidth,
+      outerHeight,
+      outerValid,
+      chromeWidth: outerValid ? outerWidth - innerWidth : null,
+      chromeHeight: outerValid ? outerHeight - innerHeight : null,
+      devicePixelRatio: window.devicePixelRatio,
+      screenX: Math.round(window.screenX),
+      screenY: Math.round(window.screenY),
+      scrollX: Math.round(window.scrollX),
+      scrollY: Math.round(window.scrollY),
+      hasFocus: document.hasFocus(),
+      viewportFit: innerWidth >= STAGE_W && innerHeight >= STAGE_H,
+      stage: { width: STAGE_W, height: STAGE_H, left: 0, top: 0 },
+    }
+  }
+
+  function updateMetrics(m) {
+    const metricsEl = $('metrics')
+    if (metricsEl) {
+      const outer = m.outerValid
+        ? `outer ${m.outerWidth}×${m.outerHeight} · chrome ${m.chromeWidth}×${m.chromeHeight}`
+        : 'outer n/d'
+      metricsEl.textContent = `inner ${m.innerWidth}×${m.innerHeight} · ${outer} · dpr ${m.devicePixelRatio} · screen ${m.screenX},${m.screenY} · scroll ${m.scrollX},${m.scrollY} · stage ${STAGE_W}×${STAGE_H}`
+    }
+    const note = $('header-note')
+    if (!note) return
+    if (!m.viewportFit) {
+      note.className = 'warn-tag'
+      note.textContent = `OJO: viewport ${m.innerWidth}×${m.innerHeight} < ${STAGE_W}×${STAGE_H} — agrandá la ventana (y Ctrl+0 si hay zoom)`
+    } else if (!m.hasFocus) {
+      note.className = 'warn-tag'
+      note.textContent = 'OJO: la ventana no tiene foco — hacé clic en la página (teclado y focus/blur pueden no llegar)'
+    } else if (m.devicePixelRatio !== 1) {
+      note.className = 'warn-tag'
+      note.textContent = `OJO: dpr ${m.devicePixelRatio} ≠ 1 — poné zoom 100% (Ctrl+0); si es escala del monitor, confirmá con la rejilla (G1 → 92,524)`
+    } else {
+      note.className = 'tag'
+      note.textContent = 'eventos → POST /event · consulta GET /events'
+    }
+  }
+
+  function measureLayout() {
+    const out = {}
+    for (const id of LAYOUT_IDS) {
+      const el = document.getElementById(id)
+      if (!el) continue
+      const r = el.getBoundingClientRect()
+      out[id] = {
+        x: Math.round(r.left),
+        y: Math.round(r.top),
+        w: Math.round(r.width),
+        h: Math.round(r.height),
+        cx: Math.round(r.left + r.width / 2),
+        cy: Math.round(r.top + r.height / 2),
+      }
+    }
+    return out
+  }
+
+  function emitLayout(kind) {
+    const metrics = metricsNow()
+    updateMetrics(metrics)
+    emit(kind, { href: location.href, metrics, elements: measureLayout() })
+  }
+
+  // -------------------------------------------------------------------------
+  // Helpers de eventos
+  // -------------------------------------------------------------------------
+  function targetId(node) {
+    if (node && node.nodeType === 1) {
+      const withId = node.closest('[id]')
+      if (withId) return withId.id
+      return node.tagName.toLowerCase()
+    }
+    return 'document'
+  }
+
+  function pointFields(e) {
+    return { clientX: e.clientX, clientY: e.clientY }
+  }
+
+  function isSafeTestHotkey(e) {
+    // Combinaciones que el README propone para hotkey; evitamos el default del
+    // navegador para que no abran nada raro (devtools, búsqueda, recarga).
+    if (e.key === 'F4' && e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) return true
+    if (e.code === 'KeyK' && e.ctrlKey && e.altKey && !e.metaKey) return true
+    if (e.code === 'KeyP' && e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey) return true
+    return false
+  }
+
+  // -------------------------------------------------------------------------
+  // Mouse: mousedown / mouseup / click / dblclick / contextmenu / mousemove
+  // -------------------------------------------------------------------------
+  const lastMove = { x: null, y: null }
+  let moveTimer = null
+  let pendingMove = null
+  let lastHovered = null
+
+  function emitMoveAt(x, y, buttons, target) {
+    lastMove.x = x
+    lastMove.y = y
+    emit('mousemove', { target, buttons, clientX: x, clientY: y })
+  }
+
+  function onMouseDown(e) {
+    const target = targetId(e.target)
+    // Un move pendiente del hover no debe llegar después del mousedown.
+    clearTimeout(moveTimer)
+    moveTimer = null
+    pendingMove = null
+    state.pressed.add(e.button)
+    state.missingUp = false
+    if (target === 'drag-box') {
+      state.drag = {
+        active: true,
+        startX: e.clientX,
+        startY: e.clientY,
+        lastX: e.clientX,
+        lastY: e.clientY,
+        moves: 0,
+      }
+    }
+    emit('mousedown', { target, button: e.button, buttons: e.buttons, detail: e.detail, ...pointFields(e) })
+    renderState()
+  }
+
+  function onMouseUp(e) {
+    const target = targetId(e.target)
+    // Un move pendiente del drag no debe llegar después del mouseup:
+    // quedaría un mousemove con buttons=1 cuando el botón ya está suelto.
+    clearTimeout(moveTimer)
+    moveTimer = null
+    pendingMove = null
+    state.pressed.delete(e.button)
+    state.missingUp = false
+    const drag = state.drag
+    if (drag && drag.active) {
+      drag.active = false
+      drag.endX = e.clientX
+      drag.endY = e.clientY
+      drag.lastX = e.clientX
+      drag.lastY = e.clientY
+      drag.endTarget = target
+    }
+    emit('mouseup', { target, button: e.button, buttons: e.buttons, detail: e.detail, ...pointFields(e) })
+    renderState()
+  }
+
+  function onClick(e) {
+    const target = targetId(e.target)
+    if (target === 'click-button') state.clicks += 1
+    if (target.startsWith('grid-g')) state.gridClicks += 1
+    emit('click', { target, button: e.button, buttons: e.buttons, detail: e.detail, ...pointFields(e) })
+    renderState()
+  }
+
+  function onDblClick(e) {
+    const target = targetId(e.target)
+    if (target === 'dbl-button') state.dbl += 1
+    emit('dblclick', { target, button: e.button, buttons: e.buttons, detail: e.detail, ...pointFields(e) })
+    renderState()
+  }
+
+  function onContextMenu(e) {
+    e.preventDefault() // sin menú contextual: el clic derecho se registra y nada más
+    const target = targetId(e.target)
+    if (target === 'dbl-button') state.right += 1
+    emit('contextmenu', {
+      target,
+      button: e.button ?? 2,
+      buttons: e.buttons,
+      detail: e.detail,
+      prevented: true,
+      ...pointFields(e),
+    })
+    renderState()
+  }
+
+  function onMouseMove(e) {
+    const x = e.clientX
+    const y = e.clientY
+    const target = targetId(e.target)
+
+    const drag = state.drag
+    if (drag && drag.active) {
+      drag.lastX = x
+      drag.lastY = y
+      drag.moves += 1
+    }
+    if (state.pressed.size > 0 && e.buttons === 0) state.missingUp = true
+
+    const busy = e.buttons !== 0 || state.pressed.size > 0
+    const overDrag = target === 'drag-box'
+    const threshold = busy ? 10 : overDrag ? 12 : 25
+
+    let shouldSend = lastMove.x === null
+    if (!shouldSend) {
+      const dx = x - lastMove.x
+      const dy = y - lastMove.y
+      shouldSend = dx * dx + dy * dy >= threshold * threshold
+    }
+
+    if (shouldSend) {
+      clearTimeout(moveTimer)
+      moveTimer = null
+      pendingMove = null
+      emitMoveAt(x, y, e.buttons, target)
+    } else {
+      // Movimiento chico: guardamos el último punto y lo mandamos al frenar,
+      // así el destino final siempre queda registrado sin inundar.
+      pendingMove = { x, y, buttons: e.buttons, target }
+      clearTimeout(moveTimer)
+      moveTimer = setTimeout(() => {
+        moveTimer = null
+        const pending = pendingMove
+        pendingMove = null
+        if (!pending) return
+        if (lastMove.x === pending.x && lastMove.y === pending.y) return
+        emitMoveAt(pending.x, pending.y, pending.buttons, pending.target)
+      }, 90)
+    }
+
+    if (drag && drag.active) renderState()
+    if (state.missingUp) renderState()
+  }
+
+  function onMouseOver(e) {
+    const tracked = e.target instanceof Element ? e.target.closest('[data-hover]') : null
+    if (!tracked) {
+      lastHovered = null
+      return
+    }
+    const id = tracked.id
+    if (id === lastHovered) return
+    lastHovered = id
+    emit('mouseover', { target: id, buttons: e.buttons, clientX: e.clientX, clientY: e.clientY })
+  }
+
+  // -------------------------------------------------------------------------
+  // Rueda y scroll
+  // -------------------------------------------------------------------------
+  let scrollTimer = null
+
+  function onWheel(e) {
+    const overScroll = e.target instanceof Element ? e.target.closest('#scroll-area') !== null : false
+    // Fuera del área con scroll no dejamos que la rueda mueva la página
+    // (movería las coords); ctrl+rueda haría zoom: también lo bloqueamos.
+    if (!overScroll || e.ctrlKey) e.preventDefault()
+    const target = targetId(e.target)
+    state.wheel += 1
+    state.wheelY += e.deltaY
+    state.wheelX += e.deltaX
+    emit('wheel', {
+      target,
+      deltaX: e.deltaX,
+      deltaY: e.deltaY,
+      deltaMode: e.deltaMode,
+      shiftKey: e.shiftKey,
+      ctrlKey: e.ctrlKey,
+      ...pointFields(e),
+    })
+    renderState()
+  }
+
+  function onScrollAreaScroll() {
+    updateScrollReadout()
+    clearTimeout(scrollTimer)
+    scrollTimer = setTimeout(() => {
+      scrollTimer = null
+      // El scroll de arranque (scrollTop/scrollLeft que fija init) no se emite;
+      // un scroll real (rueda o scrollbar) sí.
+      if (state.wheel === 0 && performance.now() - bootAt < 1000) return
+      emit('scroll', {
+        target: 'scroll-area',
+        scrollTop: Math.round(scrollArea.scrollTop),
+        scrollLeft: Math.round(scrollArea.scrollLeft),
+        scrollHeight: scrollArea.scrollHeight,
+        scrollWidth: scrollArea.scrollWidth,
+        clientHeight: scrollArea.clientHeight,
+        clientWidth: scrollArea.clientWidth,
+      })
+    }, 80)
+  }
+
+  // -------------------------------------------------------------------------
+  // Teclado
+  // -------------------------------------------------------------------------
+  function keyFields(e) {
+    return {
+      target: targetId(e.target),
+      key: e.key,
+      code: e.code,
+      ctrlKey: e.ctrlKey,
+      altKey: e.altKey,
+      shiftKey: e.shiftKey,
+      metaKey: e.metaKey,
+      repeat: e.repeat,
+      location: e.location,
+    }
+  }
+
+  function onKeyDown(e) {
+    if (isSafeTestHotkey(e)) e.preventDefault()
+    state.keys += 1
+    emit('keydown', keyFields(e))
+    renderState()
+  }
+
+  function onKeyUp(e) {
+    emit('keyup', keyFields(e))
+  }
+
+  // -------------------------------------------------------------------------
+  // input / focus / blur
+  // -------------------------------------------------------------------------
+  function onInput(e) {
+    const el = e.target
+    if (!(el instanceof HTMLElement)) return
+    const target = targetId(el)
+    if (target !== 'text-input' && target !== 'textarea') return
+    const value = 'value' in el ? String(el.value) : ''
+    emit('input', {
+      target,
+      value,
+      inputType: e.inputType ?? '',
+      length: value.length,
+      codePoints: [...value].length,
+    })
+    renderState()
+  }
+
+  function onFocusIn(e) {
+    const target = targetId(e.target)
+    state.focus = target
+    emit('focus', {
+      target,
+      related: e.relatedTarget instanceof Element ? targetId(e.relatedTarget) : null,
+    })
+    renderState()
+  }
+
+  function onFocusOut(e) {
+    const target = targetId(e.target)
+    if (state.focus === target) state.focus = null
+    emit('blur', {
+      target,
+      related: e.relatedTarget instanceof Element ? targetId(e.relatedTarget) : null,
+    })
+    renderState()
+  }
+
+  // -------------------------------------------------------------------------
+  // Init
+  // -------------------------------------------------------------------------
+  function init() {
+    // Contenido del área con scroll (40 líneas, más ancho que la caja).
+    const content = document.createElement('div')
+    content.className = 'scroll-content'
+    for (let n = 1; n <= 40; n += 1) {
+      const line = document.createElement('div')
+      line.className = 'sline'
+      const num = String(n).padStart(2, '0')
+      line.textContent = `L${num} · línea ${num} de prueba · contenido largo para desbordar a la derecha · fin-L${num}`
+      content.appendChild(line)
+    }
+    scrollArea.appendChild(content)
+
+    // Arrancamos en el medio para que la rueda se pueda ver en ambos sentidos.
+    // (max scrollTop = 816-152 = 664; max scrollLeft = 634-304 = 330)
+    scrollArea.scrollTop = 200
+    scrollArea.scrollLeft = 100
+
+    // Mouse
+    window.addEventListener('mousedown', onMouseDown)
+    window.addEventListener('mouseup', onMouseUp)
+    window.addEventListener('click', onClick)
+    window.addEventListener('dblclick', onDblClick)
+    window.addEventListener('contextmenu', onContextMenu, true)
+    window.addEventListener('mousemove', onMouseMove, { passive: true })
+    window.addEventListener('mouseover', onMouseOver, { passive: true })
+    hoverTarget.addEventListener('mouseenter', () => {
+      state.hover += 1
+      renderState()
+    }, { passive: true })
+
+    // Rueda y scroll
+    window.addEventListener('wheel', onWheel, { passive: false })
+    scrollArea.addEventListener('scroll', onScrollAreaScroll, { passive: true })
+
+    // Teclado
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('keyup', onKeyUp)
+
+    // Inputs y foco
+    document.addEventListener('input', onInput)
+    document.addEventListener('focusin', onFocusIn)
+    document.addEventListener('focusout', onFocusOut)
+
+    // Foco de la ventana: sin foco, Firefox no manda teclado ni focus/blur.
+    window.addEventListener('focus', () => {
+      updateMetrics(metricsNow())
+      emit('winfocus', { hasFocus: true })
+    })
+    window.addEventListener('blur', () => {
+      updateMetrics(metricsNow())
+      emit('winblur', { hasFocus: false })
+    })
+
+    updateMetrics(metricsNow())
+    renderState()
+
+    // ready al cargar (métricas + rects medidos), resize con debounce
+    const sendReady = () => emitLayout('ready')
+    if (document.readyState === 'complete') sendReady()
+    else window.addEventListener('load', sendReady, { once: true })
+
+    let resizeTimer = null
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer)
+      resizeTimer = setTimeout(() => emitLayout('resize'), 150)
+    })
+  }
+
+  init()
+})()
+</script>
+</body>
+</html>

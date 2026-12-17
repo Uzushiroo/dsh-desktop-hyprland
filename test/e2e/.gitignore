@@ -1,0 +1,2 @@
+# Salidas del harness e2e (JSONL de eventos, logs, perfiles temporales de Firefox)
+.out/

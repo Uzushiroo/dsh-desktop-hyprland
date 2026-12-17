@@ -1,0 +1,40 @@
+# Registers the "desktop" tool (native Hyprland computer use) and its live panel.
+# Every value can be overridden in the profile patch row with the same id.
+#
+# approval:
+#   mutations (default) = closing windows and bare allowlisted launches are
+#                         autonomous; commands with arguments/paths and
+#                         blender_exec ask unless configured below.
+#   all                 = every action except pure reads asks.
+#   none                = nothing asks (app consent is disabled too).
+# appAccess:
+#   ask (default)       = the user allows each application once per session;
+#                         "Always allow/deny" persists in
+#                         $DSH_HOME/storages/dsh-desktop-permissions.json.
+#   autonomous          = no per-app consent; the panel stop is the brake.
+# blenderExec:
+#   ask (default)       = blender_exec asks for tool approval.
+#   allow               = blender_exec runs arbitrary Python without approval
+#                         (use only with appAccess:ask or on a trusted machine).
+# launchAllowlist: bare binary names only. Terminals are intentionally absent:
+# an autonomous terminal plus `type` is unapproved command execution.
+- insert:
+    - id: dsh-desktop
+      name: 'dsh-desktop-hyprland'
+      config:
+        frameIntervalMs: 2000
+        frameWidth: 1280
+        modelImageWidth: 1568
+        jpegQuality: 4
+        actionDelayMs: 40
+        blenderClass: Blender
+        blenderTimeoutMs: 15000
+        approval: mutations
+        appAccess: ask
+        blenderExec: ask
+        launchAllowlist:
+          - blender
+          - firefox
+          - gimp
+          - krita
+          - inkscape

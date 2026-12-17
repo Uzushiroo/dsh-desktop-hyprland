@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Escritorio en vivo">
+  <rect x="6" y="10" width="52" height="34" rx="4" fill="#0A0E1A" stroke="#29BECC" stroke-width="3"/>
+  <path d="M26 50h12M32 44v6" stroke="#29BECC" stroke-width="3" stroke-linecap="round"/>
+  <path d="M30 19l11 11-4.5 1 3.2 6.4-3.4 1.7-3.2-6.4-3.1 3.1z" fill="#F24848"/>
+</svg>

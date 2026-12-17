@@ -1,0 +1,52 @@
+# Dependencies (the plugin has none; this only guards local experiments)
+node_modules/
+package-lock.json
+pnpm-lock.yaml
+
+# Build/pack artifacts
+*.tgz
+*.tar.gz
+
+# Local plans, notes and scratch files
+.tmp/
+.tmp_cm/
+*.local
+*.private
+
+# Editor / OS noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Coverage and test output
+coverage/
+.nyc_output/
+test/e2e/*.jsonl
+# e2e harness artifacts: event logs, browser profiles and screenshots
+test/e2e/.out/
+test/e2e/out/
+test/e2e/.run/
+
+# Runtime artifacts that must never be committed
+*.cpuprofile
+*.heapprofile
+blender-check*.json
+.blender-check*
+
+# Plugin index / marketplace staging (only if an index is generated later)
+.plugin-market-cache/
+site/
+
+# Keep demo assets and docs tracked
+!docs/demo/*.png
+!docs/demo/*.jpg
+!docs/demo/*.webp
+!docs/demo/*.gif

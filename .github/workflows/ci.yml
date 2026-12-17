@@ -1,0 +1,139 @@
+name: CI
+
+# Headless checks only: no Hyprland, no display, no GUI, no real input.
+# Real-desktop verification is manual and documented in docs/E2E.md.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22', '24']
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js ${{ matrix.node }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Show tool versions
+        run: node --version && npm --version && bash --version | head -n 1
+
+      - name: Syntax check (node --check)
+        run: npm run check
+
+      - name: Setup script syntax
+        run: bash -n setup/setup-uinput.sh
+
+      - name: Unit and integration tests (headless)
+        run: npm test
+
+      - name: Pack check (contents, required files, no harness artifacts)
+        run: |
+          set -euo pipefail
+          npm pack --dry-run --json > pack.json
+          node --input-type=module - <<'NODE'
+          import { readFileSync } from 'node:fs'
+
+          const pack = JSON.parse(readFileSync('pack.json', 'utf8'))
+          const entry = Array.isArray(pack) ? pack[0] : pack
+          const files = entry.files.map(file => file.path)
+          const problems = []
+
+          const required = [
+            'package.json',
+            'index.js',
+            'cordis.patch.yml',
+            'client/index.js',
+            'locale/en.json',
+            'locale/es.json',
+            'icon.svg',
+            'README.md',
+            'README.es.md',
+            'LICENSE',
+            'CHANGELOG.md',
+            'SECURITY.md',
+            'CONTRIBUTING.md',
+            'docs/ARCHITECTURE.md',
+            'docs/SECURITY-MODEL.md',
+            'docs/PRIVACY.md',
+            'docs/E2E.md',
+            'docs/demo/README.md',
+            'docs/demo/panel.png',
+            'skill/SKILL.md',
+            'setup/setup-uinput.sh',
+            'test/helpers.mjs',
+            'test/e2e/server.mjs',
+            'test/e2e/public/index.html',
+            'test/e2e/README.md',
+            'scripts/smoke.mjs',
+            'src/tool.js',
+            'src/approval.js',
+            'src/permissions.js',
+            'src/launch.js',
+            'src/windows.js',
+            'src/geometry.js',
+            'src/capture.js',
+            'src/blender.js',
+            'src/input.js',
+            'src/hypr.js',
+            'src/proc.js',
+            'src/routes.js',
+            'src/state.js',
+            'src/config.js',
+            'src/errors.js',
+            'src/grim.js',
+            'src/jpeg.js',
+          ]
+          for (const path of required) {
+            if (!files.includes(path)) problems.push(`missing from tarball: ${path}`)
+          }
+          if (!files.some(path => /^test\/[^/]+\.test\.mjs$/.test(path))) {
+            problems.push('missing test/*.test.mjs from tarball')
+          }
+          if (!files.some(path => /^test\/e2e\/public\//.test(path))) {
+            problems.push('missing test/e2e/public/ assets from tarball')
+          }
+
+          const forbidden = [
+            [/^node_modules\//, 'node_modules/'],
+            [/^test\/e2e\/\.out\//, 'test/e2e/.out/ (harness artifacts / browser profiles)'],
+            [/^test\/e2e\/out\//, 'test/e2e/out/'],
+            [/^test\/e2e\/\.run\//, 'test/e2e/.run/'],
+            [/\.tgz$/, '*.tgz tarball'],
+            [/^\.git\//, '.git/'],
+            [/^pack\.json$/, 'pack.json'],
+          ]
+          for (const path of files) {
+            for (const [pattern, label] of forbidden) {
+              if (pattern.test(path)) problems.push(`forbidden in tarball: ${path} (${label})`)
+            }
+          }
+
+          // Note: personal-data sanitization (paths, usernames, machine
+          // resolutions) is a review checklist item, not a CI check; see
+          // CONTRIBUTING.md. Do not put private markers in this public file.
+          if (problems.length > 0) {
+            console.error(`pack check failed (${problems.length}):`)
+            for (const problem of problems) console.error(`- ${problem}`)
+            process.exit(1)
+          }
+          console.log(`pack check OK: ${files.length} files, required files present, no forbidden paths`)
+          NODE
